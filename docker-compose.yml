@@ -17,11 +17,68 @@ services:
       EVAL_ENABLED: ${EVAL_ENABLED:-true}
       RESERVATION_TTL: ${RESERVATION_TTL:-120}
       INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
-    ports:
-      - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
 
+  checkout:
+    build: ./services/app
+    command: uvicorn checkout:app --host 0.0.0.0 --port 8000
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-localdev}@postgres:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_aiopen_r2_test}
+    depends_on: [inventory, redis]
+
+  payment:
+    build: ./services/app
+    command: uvicorn payment:app --host 0.0.0.0 --port 8000
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-localdev}@postgres:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_aiopen_r2_test}
+    depends_on: [inventory, redis]
+
+  catalog:
+    build: ./services/app
+    command: uvicorn catalog:app --host 0.0.0.0 --port 8000
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-localdev}@postgres:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_aiopen_r2_test}
+    depends_on: [inventory, redis]
+
+  worker:
+    build: ./services/app
+    command: python worker.py
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-localdev}@postgres:5432/postgres
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-whsec_aiopen_r2_test}
+    depends_on: [inventory, redis]
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [inventory, checkout, catalog]
+
 volumes:
   pgdata:
+  redisdata:

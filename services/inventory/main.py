@@ -106,6 +106,7 @@ def setup(body: Setup):
         conn.execute("INSERT INTO stock VALUES (%s,%s,%s) ON CONFLICT (store_id, product_id) "
                      "DO UPDATE SET available=EXCLUDED.available",
                      (body.store_id, body.product_id, body.stock))
+        emit(conn, "inventory.stocked", body.store_id, body.product_id, None, body.stock, body.stock)
         for u in users:
             conn.execute("INSERT INTO users VALUES (%s,%s)", (u["id"], u["token"]))
     return {"users": users}
@@ -145,3 +146,17 @@ def confirm(rid: str, x_internal_key: str = Header(None)):
 def release(rid: str, x_internal_key: str = Header(None)):
     internal(x_internal_key)
     return {"released": give_back(rid, "RELEASED")}
+
+@app.get("/internal/whoami")
+def whoami(authorization: str = Header(None), x_internal_key: str = Header(None)):
+    internal(x_internal_key)
+    return {"user_id": user_of(authorization)}
+
+@app.get("/internal/reservations/{rid}")
+def get_reservation(rid: str, x_internal_key: str = Header(None)):
+    internal(x_internal_key)
+    with pool.connection() as conn:
+        row = conn.execute("SELECT user_id, status FROM reservations WHERE id=%s", (rid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "unknown reservation")
+    return {"user_id": row[0], "status": row[1]}
