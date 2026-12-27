@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localdev}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  inventory:
+    build: ./services/inventory
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-localdev}@postgres:5432/postgres
+      EVAL_ENABLED: ${EVAL_ENABLED:-true}
+      RESERVATION_TTL: ${RESERVATION_TTL:-120}
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-internal-key}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
