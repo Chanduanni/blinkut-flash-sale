@@ -29,7 +29,8 @@ k6 against the deployment (t3.small): 6002 requests, 196 req/s, p95 281 ms, 0% e
 | OpenAPI (`/openapi/*.json`), event schemas | Done |
 | Load test script | Done, run against the live deployment |
 | Waiting room, backpressure | Not done |
-| Correlation IDs, RED metrics, dashboard, AI ops / MCP | Not done |
+| Correlation IDs, JSON logs, RED metrics (`/metrics`), dashboard (`/dashboard`) | Done |
+| Ops tools: `/api/ops/explain`, minimal MCP endpoint `/mcp` | Done, rule-based (no LLM); not tried with an MCP client |
 | Dead-letter queue, chaos test, bonus items | Not done |
 
 ## AI usage log
@@ -37,3 +38,8 @@ k6 against the deployment (t3.small): 6002 requests, 196 req/s, p95 281 ms, 0% e
 |---|---|
 | Claude (Anthropic) | Wrote the service code, Docker Compose, tests, load test and these documents; guided setup and deployment |
 | Me | Installed the tools, ran the services and tests, pushed to GitHub, deployed to AWS |
+
+## Observability
+- `/dashboard` and `/metrics`: rate, errors and p95 per service, last 5 minutes.
+- `/api/ops/explain?service=checkout&at=20:03` (IST, today): failures around that minute.
+- `/api/ops/trace/<X-Request-ID>`: one request across services.

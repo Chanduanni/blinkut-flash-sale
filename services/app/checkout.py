@@ -1,6 +1,7 @@
 """Checkout saga: reserve -> pay -> confirm, with compensation."""
 import os, json, time, uuid, hmac, hashlib, threading, urllib.request, urllib.error
 from contextlib import asynccontextmanager
+import obs
 from fastapi import FastAPI, Header, HTTPException, Request
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -17,7 +18,7 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS orders(
 
 def call(url, method="GET", body=None, headers=None):
     req = urllib.request.Request(url, json.dumps(body).encode() if body else None,
-        {"Content-Type": "application/json", "X-Internal-Key": KEY, **(headers or {})}, method=method)
+        {"Content-Type": "application/json", "X-Internal-Key": KEY, "X-Request-ID": obs.rid.get(), **(headers or {})}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=3) as r:
             return r.status, json.load(r)
@@ -72,6 +73,7 @@ async def lifespan(app):
     yield
 
 app = FastAPI(title="Checkout service", lifespan=lifespan)
+obs.install(app, "checkout")
 
 class Checkout(BaseModel):
     reservation_id: str

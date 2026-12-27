@@ -2,6 +2,7 @@
 import os, threading, time, uuid, secrets
 from contextlib import asynccontextmanager
 
+import obs
 from fastapi import FastAPI, Header, HTTPException
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -67,6 +68,7 @@ async def lifespan(app):
     pool.close()
 
 app = FastAPI(title="Inventory service", lifespan=lifespan)
+obs.install(app, "inventory")
 
 class Setup(BaseModel):
     store_id: str
